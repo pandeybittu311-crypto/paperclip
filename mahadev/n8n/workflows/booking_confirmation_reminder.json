@@ -1,0 +1,11 @@
+{
+  "name": "[MAHADEV] Customer booking → confirmation → reminder",
+  "nodes": [
+    { "parameters": { "rule": { "interval": [{ "field": "minutes", "minutesInterval": 15 }] } }, "id": "b1", "name": "Every 15 min", "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [0, 0] },
+    { "parameters": { "method": "GET", "url": "{{ $env.BACKEND_URL || 'http://mahadev-backend:8000' }}/api/tasks", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.MAHADEV_TOKEN || ''}}" }] }, "options": {} }, "id": "b2", "name": "Fetch bookings queue", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [220, 0], "notes": "Replace with a bookings table query (Supabase node) in production." },
+    { "parameters": { "jsCode": "const items = $json.map(t => ({ json: t }));\nreturn items.filter(t => t.json.status === 'todo');" }, "id": "b3", "name": "Pending only", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [440, 0] },
+    { "parameters": { "method": "POST", "url": "{{ $env.BACKEND_URL || 'http://mahadev-backend:8000' }}/api/approvals", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.MAHADEV_TOKEN || ''}}" }] }, "sendBody": true, "specifyBody": "json", "jsonBody": "={\"action_type\": \"send_message\", \"summary\": \"Booking confirmation + reminder for: \" + {{$json.title}}, \"payload\": {{ JSON.stringify($json) }}}", "options": {} }, "id": "b4", "name": "Draft confirmations (approval)", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [660, 0] }
+  ],
+  "connections": { "Every 15 min": { "main": [[{ "node": "Fetch bookings queue", "type": "main", "index": 0 }]] }, "Fetch bookings queue": { "main": [[{ "node": "Pending only", "type": "main", "index": 0 }]] }, "Pending only": { "main": [[{ "node": "Draft confirmations (approval)", "type": "main", "index": 0 }]] } },
+  "settings": { "executionOrder": "v1" }
+}

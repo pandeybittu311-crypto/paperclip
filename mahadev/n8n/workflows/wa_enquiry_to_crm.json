@@ -1,0 +1,15 @@
+{
+  "name": "[MAHADEV] WhatsApp enquiry → AI response → CRM",
+  "nodes": [
+    { "parameters": { "httpMethod": "POST", "path": "mahadev-wa-enquiry", "responseMode": "responseNode" }, "id": "n1", "name": "WA Webhook", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 0], "webhookId": "mahadev-wa-enquiry" },
+    { "parameters": { "jsCode": "const b = $json.body || {};\nreturn [{ json: {\n  from: b.from || b.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.from || '',\n  text: b.text || b.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || '',\n  name: b.name || 'WhatsApp customer'\n} }];" }, "id": "n2", "name": "Normalize", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [220, 0] },
+    { "parameters": { "method": "POST", "url": "http://mahadev-backend:8000/api/chat/conversations/{{$json.conversationId || ''}}/messages", "sendBody": true, "specifyBody": "json", "jsonBody": "={\"message\": {{JSON.stringify($json.text)}} }", "options": {} }, "id": "n3", "name": "AI Receptionist Reply", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [440, 0], "notes": "Point BACKEND_URL env at the FastAPI service; use an API token header." },
+    { "parameters": { "method": "POST", "url": "{{ $env.BACKEND_URL || 'http://mahadev-backend:8000' }}/api/leads", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.MAHADEV_TOKEN || ''}}" }] }, "sendBody": true, "specifyBody": "json", "jsonBody": "={\"business_name\": \"WhatsApp lead\", \"phone\": {{JSON.stringify($json.from)}}, \"notes\": {{JSON.stringify($json.text)}}, \"source\": \"whatsapp\"}", "options": {} }, "id": "n4", "name": "Create CRM Lead", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [660, 0] },
+    { "parameters": { "respondWith": "json", "responseBody": "={\"status\": \"queued\"}" }, "id": "n5", "name": "Ack", "type": "n8n-nodes-base.respondToWebhook", "typeVersion": 1, "position": [880, 0] }
+  ],
+  "connections": { "WA Webhook": { "main": [[{ "node": "Normalize", "type": "main", "index": 0 }]] }, "Normalize": { "main": [[{ "node": "AI Receptionist Reply", "type": "main", "index": 0 }]] }, "AI Receptionist Reply": { "main": [[{ "node": "Create CRM Lead", "type": "main", "index": 0 }]] }, "Create CRM Lead": { "main": [[{ "node": "Ack", "type": "main", "index": 0 }]] } },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "meta": { "instanceId": "mahadev" },
+  "tags": [{ "name": "mahadev" }]
+}

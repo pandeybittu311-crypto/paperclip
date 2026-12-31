@@ -1,0 +1,11 @@
+{
+  "name": "[MAHADEV] Payment received → receipt → accounting record",
+  "nodes": [
+    { "parameters": { "httpMethod": "POST", "path": "mahadev-payment", "responseMode": "responseNode" }, "id": "p1", "name": "Payment Webhook", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 0], "webhookId": "mahadev-payment" },
+    { "parameters": { "method": "POST", "url": "{{ $env.BACKEND_URL || 'http://mahadev-backend:8000' }}/api/invoices/{{$json.body.invoice_id || ''}}/mark-paid", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.MAHADEV_TOKEN || ''}}" }] }, "options": {} }, "id": "p2", "name": "Mark invoice paid", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [220, 0] },
+    { "parameters": { "method": "POST", "url": "{{ $env.BACKEND_URL || 'http://mahadev-backend:8000' }}/api/approvals", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.MAHADEV_TOKEN || ''}}" }] }, "sendBody": true, "specifyBody": "json", "jsonBody": "={\"action_type\": \"send_message\", \"summary\": \"Send payment receipt to customer\", \"payload\": {{ JSON.stringify($json.body || {}) }}}", "options": {} }, "id": "p3", "name": "Queue receipt", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [440, 0] },
+    { "parameters": { "respondWith": "json", "responseBody": "={\"status\": \"recorded\"}", "options": {} }, "id": "p4", "name": "Ack", "type": "n8n-nodes-base.respondToWebhook", "typeVersion": 1, "position": [660, 0] }
+  ],
+  "connections": { "Payment Webhook": { "main": [[{ "node": "Mark invoice paid", "type": "main", "index": 0 }]] }, "Mark invoice paid": { "main": [[{ "node": "Queue receipt", "type": "main", "index": 0 }]] }, "Queue receipt": { "main": [[{ "node": "Ack", "type": "main", "index": 0 }]] } },
+  "settings": { "executionOrder": "v1" }
+}

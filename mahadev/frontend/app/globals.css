@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-navy-900 text-slate-200 antialiased;
+  background-image:
+    radial-gradient(1100px 500px at 85% -10%, rgba(139, 92, 246, 0.16), transparent 60%),
+    radial-gradient(900px 420px at -10% 15%, rgba(20, 184, 166, 0.14), transparent 55%);
+  background-attachment: fixed;
+}
+
+.panel {
+  @apply rounded-2xl border border-white/10 bg-white/[0.04] shadow-panel backdrop-blur-sm;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-glow to-emerald-500 px-4 py-2 text-sm font-semibold text-navy-950 transition hover:brightness-110 disabled:opacity-50;
+}
+
+.btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10;
+}
+
+.input {
+  @apply w-full rounded-xl border border-white/10 bg-navy-850 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-teal-glow/60 focus:ring-2 focus:ring-teal-glow/20;
+}
+
+.th {
+  @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400;
+}
+
+.td {
+  @apply px-4 py-3 text-sm text-slate-200;
+}
