@@ -58,6 +58,18 @@ for router_mod in (auth, leads, agents, approvals, chat, dashboard,
     app.include_router(router_mod.router)
 
 
+@app.get("/")
+def root():
+    return {
+        "service": "MAHADEV AI TECHNOLOGIES - Agency OS",
+        "status": "ok",
+        "docs": "/docs",
+        "api": "/api/health",
+        "dashboard": "port 3000 (Next.js)",
+        "login": "owner@mahadev.ai / Mahadev@2026 (seeded demo owner)",
+    }
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "service": "mahadev-agency-os", "version": app.version}
