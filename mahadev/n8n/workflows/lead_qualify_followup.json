@@ -1,0 +1,12 @@
+{
+  "name": "[MAHADEV] Website lead → qualification → sales follow-up",
+  "nodes": [
+    { "parameters": { "httpMethod": "POST", "path": "mahadev-lead", "responseMode": "responseNode" }, "id": "w1", "name": "Lead Webhook", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 0], "webhookId": "mahadev-lead" },
+    { "parameters": { "method": "POST", "url": "{{ $env.BACKEND_URL || 'http://mahadev-backend:8000' }}/api/leads", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.MAHADEV_TOKEN || ''}}" }] }, "sendBody": true, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({ business_name: $json.body.business_name || 'Website lead', phone: $json.body.phone || '', email: $json.body.email || '', notes: $json.body.message || '', source: 'website' }) }}", "options": {} }, "id": "w2", "name": "Score via AI", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [220, 0] },
+    { "parameters": { "conditions": { "number": [{ "value1": "={{ $json.score }}", "operation": "larger", "value2": 55 }] } }, "id": "w3", "name": "Score >= 55?", "type": "n8n-nodes-base.if", "typeVersion": 2, "position": [440, 0] },
+    { "parameters": { "method": "POST", "url": "{{ $env.BACKEND_URL || 'http://mahadev-backend:8000' }}/api/approvals", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.MAHADEV_TOKEN || ''}}" }] }, "sendBody": true, "specifyBody": "json", "jsonBody": "={\"action_type\": \"send_message\", \"summary\": \"Hot lead follow-up drafted - approve WhatsApp send\", \"payload\": {{ JSON.stringify($json) }}}", "options": {} }, "id": "w4", "name": "Queue Approval", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [660, 0] },
+    { "parameters": { "respondWith": "json", "responseBody": "={\"lead_score\": {{ $json.score }}, \"queued\": {{ $json.score > 55 }}}", "options": {} }, "id": "w5", "name": "Ack", "type": "n8n-nodes-base.respondToWebhook", "typeVersion": 1, "position": [880, 0] }
+  ],
+  "connections": { "Lead Webhook": { "main": [[{ "node": "Score via AI", "type": "main", "index": 0 }]] }, "Score via AI": { "main": [[{ "node": "Score >= 55?", "type": "main", "index": 0 }]] }, "Score >= 55?": { "main": [[{ "node": "Queue Approval", "type": "main", "index": 0 }], [{ "node": "Ack", "type": "main", "index": 0 }]] }, "Queue Approval": { "main": [[{ "node": "Ack", "type": "main", "index": 0 }]] } },
+  "settings": { "executionOrder": "v1" }
+}

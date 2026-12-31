@@ -1,0 +1,12 @@
+{
+  "name": "[MAHADEV] Customer feedback → sentiment → support ticket",
+  "nodes": [
+    { "parameters": { "httpMethod": "POST", "path": "mahadev-feedback", "responseMode": "responseNode" }, "id": "f1", "name": "Feedback Webhook", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 0], "webhookId": "mahadev-feedback" },
+    { "parameters": { "jsCode": "const t = ($json.body?.text || '').toLowerCase();\nconst negative = ['bad','worst','problem','complaint','refund','delay','rude','kharab','bekar'].some(w => t.includes(w));\nreturn [{ json: { text: $json.body?.text || '', sentiment: negative ? 'negative' : 'neutral' } }];" }, "id": "f2", "name": "Sentiment (rule-based)", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [220, 0] },
+    { "parameters": { "conditions": { "string": [{ "value1": "={{ $json.sentiment }}", "operation": "equals", "value2": "negative" }] } }, "id": "f3", "name": "Negative?", "type": "n8n-nodes-base.if", "typeVersion": 2, "position": [440, 0] },
+    { "parameters": { "method": "POST", "url": "{{ $env.BACKEND_URL || 'http://mahadev-backend:8000' }}/api/tasks", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.MAHADEV_TOKEN || ''}}" }] }, "sendBody": true, "specifyBody": "json", "jsonBody": "={\"title\": \"Support ticket: negative feedback\", \"detail\": {{ JSON.stringify($json.text) }}, \"status\": \"todo\"}", "options": {} }, "id": "f4", "name": "Open support task", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [660, 0] },
+    { "parameters": { "respondWith": "json", "responseBody": "={\"sentiment\": \"={{ $json.sentiment }}\", \"ticket\": \"={{ $json.sentiment === 'negative' }}\"}", "options": {} }, "id": "f5", "name": "Ack", "type": "n8n-nodes-base.respondToWebhook", "typeVersion": 1, "position": [880, 0] }
+  ],
+  "connections": { "Feedback Webhook": { "main": [[{ "node": "Sentiment (rule-based)", "type": "main", "index": 0 }]] }, "Sentiment (rule-based)": { "main": [[{ "node": "Negative?", "type": "main", "index": 0 }]] }, "Negative?": { "main": [[{ "node": "Open support task", "type": "main", "index": 0 }], [{ "node": "Ack", "type": "main", "index": 0 }]] }, "Open support task": { "main": [[{ "node": "Ack", "type": "main", "index": 0 }]] } },
+  "settings": { "executionOrder": "v1" }
+}

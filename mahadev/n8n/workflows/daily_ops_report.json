@@ -1,0 +1,11 @@
+{
+  "name": "[MAHADEV] Daily operations → AI report → owner notification",
+  "nodes": [
+    { "parameters": { "rule": { "interval": [{ "triggerAtHour": 7 }] } }, "id": "d1", "name": "Daily 7:00", "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [0, 0] },
+    { "parameters": { "method": "GET", "url": "{{ $env.BACKEND_URL || 'http://mahadev-backend:8000' }}/api/dashboard", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.MAHADEV_TOKEN || ''}}" }] }, "options": {} }, "id": "d2", "name": "Fetch dashboard", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [220, 0] },
+    { "parameters": { "jsCode": "const d = $json;\nconst lines = [\n  'MAHADEV daily briefing',\n  'Revenue MTD: INR ' + d.revenue_this_month_inr,\n  'Pipeline: INR ' + d.pipeline_value_inr,\n  'New leads: ' + (d.leads_by_status.new || 0),\n  'Pending approvals: ' + d.pending_approvals,\n  'AI runs today: ' + d.agent_runs_today\n];\nreturn [{ json: { report: lines.join('\\n') } }];" }, "id": "d3", "name": "Build report", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [440, 0] },
+    { "parameters": { "method": "POST", "url": "{{ $env.BACKEND_URL || 'http://mahadev-backend:8000' }}/api/approvals", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.MAHADEV_TOKEN || ''}}" }] }, "sendBody": true, "specifyBody": "json", "jsonBody": "={\"action_type\": \"send_message\", \"summary\": \"Send daily briefing to owner\", \"payload\": {{ JSON.stringify($json) }}}", "options": {} }, "id": "d4", "name": "Notify owner (approval)", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [660, 0] }
+  ],
+  "connections": { "Daily 7:00": { "main": [[{ "node": "Fetch dashboard", "type": "main", "index": 0 }]] }, "Fetch dashboard": { "main": [[{ "node": "Build report", "type": "main", "index": 0 }]] }, "Build report": { "main": [[{ "node": "Notify owner (approval)", "type": "main", "index": 0 }]] } },
+  "settings": { "executionOrder": "v1" }
+}

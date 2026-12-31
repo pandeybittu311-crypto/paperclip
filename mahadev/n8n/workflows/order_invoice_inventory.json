@@ -1,0 +1,12 @@
+{
+  "name": "[MAHADEV] New order → invoice → inventory update",
+  "nodes": [
+    { "parameters": { "httpMethod": "POST", "path": "mahadev-order", "responseMode": "responseNode" }, "id": "o1", "name": "Order Webhook", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 0], "webhookId": "mahadev-order" },
+    { "parameters": { "method": "POST", "url": "{{ $env.BACKEND_URL || 'http://mahadev-backend:8000' }}/api/invoices", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.MAHADEV_TOKEN || ''}}" }] }, "sendBody": true, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({ client_org_id: $json.body.client_org_id, amount_inr: $json.body.amount_inr, kind: 'one_time' }) }}", "options": {} }, "id": "o2", "name": "Create Invoice", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [220, 0] },
+    { "parameters": { "jsCode": "const order = $('Order Webhook').first().json.body;\nconst items = order.items || [];\nreturn items.map(i => ({ json: { sku: i.sku, qty: i.qty } }));" }, "id": "o3", "name": "Split items", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [440, 0] },
+    { "parameters": { "method": "POST", "url": "{{ $env.BACKEND_URL || 'http://mahadev-backend:8000' }}/api/approvals", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.MAHADEV_TOKEN || ''}}" }] }, "sendBody": true, "specifyBody": "json", "jsonBody": "={\"action_type\": \"payment\", \"summary\": \"Invoice sent for order - confirm payment link\", \"payload\": {{ JSON.stringify($json) }}}", "options": {} }, "id": "o4", "name": "Payment approval", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [660, 0] },
+    { "parameters": { "respondWith": "json", "responseBody": "={\"status\": \"invoiced\"}", "options": {} }, "id": "o5", "name": "Ack", "type": "n8n-nodes-base.respondToWebhook", "typeVersion": 1, "position": [880, 0] }
+  ],
+  "connections": { "Order Webhook": { "main": [[{ "node": "Create Invoice", "type": "main", "index": 0 }]] }, "Create Invoice": { "main": [[{ "node": "Split items", "type": "main", "index": 0 }]] }, "Split items": { "main": [[{ "node": "Payment approval", "type": "main", "index": 0 }]] }, "Payment approval": { "main": [[{ "node": "Ack", "type": "main", "index": 0 }]] } },
+  "settings": { "executionOrder": "v1" }
+}

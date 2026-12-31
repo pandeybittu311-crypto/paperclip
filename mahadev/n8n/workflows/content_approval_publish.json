@@ -1,0 +1,12 @@
+{
+  "name": "[MAHADEV] Content → approval → scheduled publishing",
+  "nodes": [
+    { "parameters": { "rule": { "interval": [{ "field": "hours", "hoursInterval": 24 }] } }, "id": "c1", "name": "Daily", "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [0, 0] },
+    { "parameters": { "method": "GET", "url": "{{ $env.BACKEND_URL || 'http://mahadev-backend:8000' }}/api/approvals?status_filter=approved", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "Bearer {{$env.MAHADEV_TOKEN || ''}}" }] }, "options": {} }, "id": "c2", "name": "Get approved content", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [220, 0] },
+    { "parameters": { "jsCode": "const items = ($json || []).filter(a => a.action_type === 'publish');\nreturn items.map(a => ({ json: a }));" }, "id": "c3", "name": "Publish-type only", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [440, 0] },
+    { "parameters": { "conditions": { "number": [{ "value1": "={{ $json.payload?.schedule_at ? 1 : 0 }}", "operation": "equals", "value2": 1 }] } }, "id": "c4", "name": "Scheduled?", "type": "n8n-nodes-base.if", "typeVersion": 2, "position": [660, 0] },
+    { "parameters": { "notes": "Replace with platform nodes (Meta Graph API / Buffer / LinkedIn) configured per client.", "method": "POST", "url": "https://example-publish-endpoint.invalid/post", "sendBody": true, "specifyBody": "json", "jsonBody": "={{ JSON.stringify($json.payload) }}", "options": {} }, "id": "c5", "name": "Publish to platform", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [880, 0] }
+  ],
+  "connections": { "Daily": { "main": [[{ "node": "Get approved content", "type": "main", "index": 0 }]] }, "Get approved content": { "main": [[{ "node": "Publish-type only", "type": "main", "index": 0 }]] }, "Publish-type only": { "main": [[{ "node": "Scheduled?", "type": "main", "index": 0 }]] }, "Scheduled?": { "main": [[{ "node": "Publish to platform", "type": "main", "index": 0 }]] } },
+  "settings": { "executionOrder": "v1" }
+}
